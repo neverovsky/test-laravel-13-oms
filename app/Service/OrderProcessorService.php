@@ -19,12 +19,15 @@ class OrderProcessorService
      */
     public function process(Order $order): true
     {
-        if ($order->status == OrderStatus::PROCESSED) {
-            throw new AlreadyProcessedException('Already processed');
-        }
-
         // check if all items exists and have qty
         DB::transaction(function () use ($order) {
+
+            $order = $order->getLocked();
+
+            if ($order->status == OrderStatus::PROCESSED) {
+                throw new AlreadyProcessedException('Already processed');
+            }
+
             $orderItems = $order->orderItems;
 
             $products = $order->getOrderProductsLocked();

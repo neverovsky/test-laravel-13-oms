@@ -31,8 +31,13 @@ class Order extends Model
         return Product::query()
             ->lockForUpdate()
             ->whereIn('id', $this->orderItems()->pluck('product_id'))
-            ->orderBy('id','asc')
+            ->orderBy('id', 'asc')
             ->get()->keyBy('id');
+    }
+
+    public function getLocked(): Order
+    {
+        return Order::query()->lockForUpdate()->findOrFail($this->id);
     }
 
 }

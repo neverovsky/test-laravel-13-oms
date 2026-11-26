@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\OrderStatus;
 use App\Service\OrderProcessorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class OrderProcessorServiceTest extends TestCase
@@ -62,8 +63,11 @@ class OrderProcessorServiceTest extends TestCase
     public function test_product_not_found()
     {
         $order = $this->createPendingOrder();
-        $product = $this->addItem($order, stock: 1, quantity: 2);
-        $order->orderItems[0]->product_id = 999999;
+        $product = $this->addItem($order, stock: 5, quantity: 2);
+
+        // delete product for reproduce
+        DB::statement('PRAGMA defer_foreign_keys = ON');
+        OrderItem::where('order_id', $order->id)->update(['product_id' => 999999]);
 
         try {
             $this->orderProcessorService->process($order);
@@ -72,7 +76,7 @@ class OrderProcessorServiceTest extends TestCase
             // expected
         }
 
-        $this->assertSame(1, $product->fresh()->stock);
+        $this->assertSame(5, $product->fresh()->stock);
         $this->assertSame(OrderStatus::PENDING, $order->fresh()->status);
     }
 
